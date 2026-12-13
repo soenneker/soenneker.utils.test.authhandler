@@ -3,10 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
-using Soenneker.Extensions.List.Claims;
 using Soenneker.Utils.Jwt.Abstract;
 using System;
-using System.Collections.Generic;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Threading.Tasks;
@@ -58,16 +56,12 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
         // StringValues is a struct, Count is cheap, indexer returns string?
         string userId = userIdValues.Count > 0 ? (userIdValues[0] ?? string.Empty) : string.Empty;
 
-        // Common case: oid + email(optional) + role(s)
-        // Capacity guess: 2 base + up to a few roles.
-        var claims = new List<Claim>(6)
-        {
-            new(_objectIdentifierClaim, userId)
-        };
+        var identity = new ClaimsIdentity("Test");
+        AddClaim(identity, _objectIdentifierClaim, userId);
 
         if (headers.TryGetValue(_authorizationEmailHeader, out StringValues emailValues) && emailValues.Count > 0)
         {
-            claims.Add(new Claim(ClaimTypes.Email, emailValues[0] ?? string.Empty));
+            AddClaim(identity, ClaimTypes.Email, emailValues[0] ?? string.Empty);
         }
 
         // Prefer multi-value header: AuthorizationRoles: Admin
@@ -77,44 +71,37 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
         // Still support comma-separated in each value for convenience.
         if (headers.TryGetValue(_authorizationRolesHeader, out StringValues roleValues) && roleValues.Count > 0)
         {
-            AddRoles(claims, roleValues);
+            AddRoles(identity, roleValues);
         }
         else
         {
-            claims.Add(new Claim(ClaimTypes.Role, _defaultRole));
+            AddClaim(identity, ClaimTypes.Role, _defaultRole);
         }
 
-        var principal = claims.ToClaimsPrincipal("Test");
+        var principal = new ClaimsPrincipal(identity);
         var ticket = new AuthenticationTicket(principal, Scheme.Name);
 
         return Task.FromResult(AuthenticateResult.Success(ticket));
     }
 
-    private static void AddRoles(List<Claim> claims, StringValues roleValues)
+    // Assigning the subject at construction avoids cloning the claim when it is added.
+    private static void AddClaim(ClaimsIdentity identity, string type, string value) =>
+        identity.AddClaim(new Claim(type, value, ClaimValueTypes.String, ClaimsIdentity.DefaultIssuer, ClaimsIdentity.DefaultIssuer, identity));
+
+    private static void AddRoles(ClaimsIdentity identity, StringValues roleValues)
     {
-        for (var v = 0; v < roleValues.Count; v++)
+        for (int i = 0; i < roleValues.Count; i++)
         {
-            string? rolesString = roleValues[v];
-            if (string.IsNullOrWhiteSpace(rolesString))
+            string? roles = roleValues[i];
+            if (string.IsNullOrEmpty(roles))
                 continue;
 
-            ReadOnlySpan<char> span = rolesString.AsSpan();
-
-            var start = 0;
-            for (var i = 0; i <= span.Length; i++)
+            ReadOnlySpan<char> text = roles;
+            foreach (Range range in text.Split(','))
             {
-                if (i == span.Length || span[i] == ',')
-                {
-                    ReadOnlySpan<char> role = span.Slice(start, i - start)
-                                                  .Trim();
-                    if (!role.IsEmpty)
-                    {
-                        // Claim requires string; unavoidable allocation per distinct role.
-                        claims.Add(new Claim(ClaimTypes.Role, role.ToString()));
-                    }
-
-                    start = i + 1;
-                }
+                ReadOnlySpan<char> role = text[range].Trim();
+                if (!role.IsEmpty)
+                    AddClaim(identity, ClaimTypes.Role, role.Length == roles.Length ? roles : role.ToString());
             }
         }
     }
