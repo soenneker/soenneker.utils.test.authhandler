@@ -47,7 +47,7 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Extensions.List.Claims" Version="11.0.76" />
-        <PackageReference Include="Soenneker.Utils.Jwt" Version="11.0.1586" />
+        <PackageReference Include="Soenneker.Utils.Jwt" Version="11.0.1587" />
     </ItemGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
