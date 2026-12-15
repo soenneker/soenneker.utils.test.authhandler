@@ -47,7 +47,7 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
-        <PackageReference Include="Soenneker.Utils.Jwt" Version="11.0.1589" />
+        <PackageReference Include="Soenneker.Utils.Jwt" Version="11.0.1590" />
     </ItemGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
