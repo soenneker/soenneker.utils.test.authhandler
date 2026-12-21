@@ -102,6 +102,12 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
                 continue;
             }
 
+            if (!roles.Contains(',') && !char.IsWhiteSpace(roles[0]) && !char.IsWhiteSpace(roles[^1]))
+            {
+                AddClaim(identity, ClaimTypes.Role, roles);
+                continue;
+            }
+
             ReadOnlySpan<char> text = roles;
             foreach (Range range in text.Split(','))
             {

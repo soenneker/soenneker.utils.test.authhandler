@@ -25,12 +25,12 @@ public class TestAuthHandlerTests : HostedUnitTest
         var context = new Microsoft.AspNetCore.Http.DefaultHttpContext();
         context.Request.Headers["AuthorizationUserId"] = "user";
         context.Request.Headers["AuthorizationEmail"] = "test@example.invalid";
-        context.Request.Headers["AuthorizationRoles"] = new Microsoft.Extensions.Primitives.StringValues(["Admin", " Viewer, ,Manager "]);
+        context.Request.Headers["AuthorizationRoles"] = new Microsoft.Extensions.Primitives.StringValues(["Admin", "Author", " Viewer, ,Manager "]);
         await handler.InitializeAsync(new AuthenticationScheme("test", null, typeof(TestAuthHandler)), context);
         AuthenticateResult result = await handler.AuthenticateAsync();
         var identity = (ClaimsIdentity)result.Principal!.Identity!;
         if (!identity.IsAuthenticated || identity.FindFirst(ClaimTypes.Email)?.Value != "test@example.invalid" ||
-            !identity.FindAll(ClaimTypes.Role).Select(c => c.Value).SequenceEqual(["Admin", "Viewer", "Manager"]) ||
+            !identity.FindAll(ClaimTypes.Role).Select(c => c.Value).SequenceEqual(["Admin", "Author", "Viewer", "Manager"]) ||
             identity.Claims.Any(c => !ReferenceEquals(c.Subject, identity)))
             throw new System.InvalidOperationException("Unexpected claims.");
     }
