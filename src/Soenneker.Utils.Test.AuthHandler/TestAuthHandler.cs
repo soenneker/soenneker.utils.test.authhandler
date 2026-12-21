@@ -96,12 +96,22 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
             if (string.IsNullOrEmpty(roles))
                 continue;
 
+            if (roles == _defaultRole)
+            {
+                AddClaim(identity, ClaimTypes.Role, _defaultRole);
+                continue;
+            }
+
             ReadOnlySpan<char> text = roles;
             foreach (Range range in text.Split(','))
             {
                 ReadOnlySpan<char> role = text[range].Trim();
-                if (!role.IsEmpty)
-                    AddClaim(identity, ClaimTypes.Role, role.Length == roles.Length ? roles : role.ToString());
+                if (role.IsEmpty)
+                    continue;
+
+                string value = role.Length == roles.Length ? roles
+                    : role.SequenceEqual(_defaultRole) ? _defaultRole : role.ToString();
+                AddClaim(identity, ClaimTypes.Role, value);
             }
         }
     }
